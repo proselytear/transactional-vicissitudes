@@ -1,0 +1,31 @@
+{
+  "uid": "traces-and-logs",
+  "title": "Traces and Logs",
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "type": "traces",
+      "title": "Recent traces",
+      "datasource": { "type": "tempo", "uid": "tempo" },
+      "targets": [{ "query": "{ resource.service.name = \"transactional-vicissitudes-lab\" }" }],
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 10 }
+    },
+    {
+      "type": "logs",
+      "title": "Application logs with traceId/spanId",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [{ "expr": "{application=\"transactional-vicissitudes-lab\"}" }],
+      "gridPos": { "x": 0, "y": 10, "w": 24, "h": 10 }
+    },
+    {
+      "type": "logs",
+      "title": "Bad scenario logs",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [{ "expr": "{application=\"transactional-vicissitudes-lab\"} |= \"bad-http-inside-transaction\"" }],
+      "gridPos": { "x": 0, "y": 20, "w": 24, "h": 8 }
+    }
+  ]
+}

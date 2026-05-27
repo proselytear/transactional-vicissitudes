@@ -1,0 +1,95 @@
+{
+  "uid": "transactional-overview",
+  "title": "Transactional Overview",
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "HTTP RPS by endpoint",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "sum(rate(http_server_requests_seconds_count[1m])) by (uri, method)", "legendFormat": "{{method}} {{uri}}" }],
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 }
+    },
+    {
+      "type": "timeseries",
+      "title": "HTTP p50/p95/p99 latency",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "histogram_quantile(0.50, sum(rate(http_server_requests_seconds_bucket[2m])) by (le, uri))", "legendFormat": "p50 {{uri}}" },
+        { "expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket[2m])) by (le, uri))", "legendFormat": "p95 {{uri}}" },
+        { "expr": "histogram_quantile(0.99, sum(rate(http_server_requests_seconds_bucket[2m])) by (le, uri))", "legendFormat": "p99 {{uri}}" }
+      ],
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Scenario duration p95/p99",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum(rate(demo_scenario_duration_seconds_bucket[2m])) by (le, scenario))", "legendFormat": "p95 {{scenario}}" },
+        { "expr": "histogram_quantile(0.99, sum(rate(demo_scenario_duration_seconds_bucket[2m])) by (le, scenario))", "legendFormat": "p99 {{scenario}}" }
+      ],
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Transaction duration p95/p99",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum(rate(demo_transaction_duration_seconds_bucket[2m])) by (le, scenario))", "legendFormat": "p95 {{scenario}}" },
+        { "expr": "histogram_quantile(0.99, sum(rate(demo_transaction_duration_seconds_bucket[2m])) by (le, scenario))", "legendFormat": "p99 {{scenario}}" }
+      ],
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 }
+    },
+    {
+      "type": "timeseries",
+      "title": "External payment duration p95/p99",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum(rate(demo_external_payment_duration_seconds_bucket[2m])) by (le, scenario))", "legendFormat": "p95 {{scenario}}" },
+        { "expr": "histogram_quantile(0.99, sum(rate(demo_external_payment_duration_seconds_bucket[2m])) by (le, scenario))", "legendFormat": "p99 {{scenario}}" }
+      ],
+      "gridPos": { "x": 0, "y": 16, "w": 12, "h": 8 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Hikari active / idle / pending",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "hikaricp_connections_active", "legendFormat": "active" },
+        { "expr": "hikaricp_connections_idle", "legendFormat": "idle" },
+        { "expr": "hikaricp_connections_pending", "legendFormat": "pending" },
+        { "expr": "hikaricp_connections_max", "legendFormat": "max" }
+      ],
+      "gridPos": { "x": 12, "y": 16, "w": 12, "h": 8 }
+    },
+    {
+      "type": "timeseries",
+      "title": "HTTP errors",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "sum(rate(http_server_requests_seconds_count{status=~\"5..|4..\"}[1m])) by (uri, status)", "legendFormat": "{{status}} {{uri}}" }],
+      "gridPos": { "x": 0, "y": 24, "w": 8, "h": 8 }
+    },
+    {
+      "type": "timeseries",
+      "title": "JVM and Tomcat threads",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "jvm_threads_live_threads", "legendFormat": "jvm live" },
+        { "expr": "tomcat_threads_busy_threads", "legendFormat": "tomcat busy" },
+        { "expr": "tomcat_threads_config_max_threads", "legendFormat": "tomcat max" }
+      ],
+      "gridPos": { "x": 8, "y": 24, "w": 8, "h": 8 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Hikari timeouts",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "increase(hikaricp_connections_timeout_total[1m])", "legendFormat": "timeouts" }],
+      "gridPos": { "x": 16, "y": 24, "w": 8, "h": 8 }
+    }
+  ]
+}

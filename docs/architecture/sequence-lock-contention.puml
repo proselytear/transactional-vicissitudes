@@ -1,0 +1,17 @@
+@startuml
+actor Client1
+actor Client2
+participant App
+database PostgreSQL
+
+Client1 -> App: POST /api/locks/hold/{orderId}?holdMs=10000
+App -> PostgreSQL: select for update
+PostgreSQL --> App: row lock granted
+note right of App: DEMO ONLY sleep inside transaction
+Client2 -> App: POST /api/locks/update/{orderId}
+App -> PostgreSQL: select for update
+PostgreSQL --> App: waits on row lock
+App -> PostgreSQL: commit Client1 transaction
+PostgreSQL --> App: lock released
+PostgreSQL --> App: Client2 update proceeds
+@enduml

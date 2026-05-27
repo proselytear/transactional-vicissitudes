@@ -1,0 +1,64 @@
+{
+  "uid": "hikari-pool-pressure",
+  "title": "Hikari Pool Pressure",
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "annotations": {
+    "list": [
+      { "name": "HTTP inside transaction starts", "enable": true, "type": "tags", "tags": ["bad-http-inside-transaction"] },
+      { "name": "Pool saturation", "enable": true, "type": "tags", "tags": ["pool-saturation"] },
+      { "name": "Timeouts begin", "enable": true, "type": "tags", "tags": ["hikari-timeout"] }
+    ]
+  },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Active connections vs max",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "hikaricp_connections_active", "legendFormat": "active" },
+        { "expr": "hikaricp_connections_max", "legendFormat": "max" }
+      ],
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Pending threads and timeouts",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "hikaricp_connections_pending", "legendFormat": "pending" },
+        { "expr": "increase(hikaricp_connections_timeout_total[1m])", "legendFormat": "timeouts/min" }
+      ],
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Connection acquire time p95/p99",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum(rate(hikaricp_connections_acquire_seconds_bucket[2m])) by (le))", "legendFormat": "p95" },
+        { "expr": "histogram_quantile(0.99, sum(rate(hikaricp_connections_acquire_seconds_bucket[2m])) by (le))", "legendFormat": "p99" }
+      ],
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Connection usage time p95/p99",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum(rate(hikaricp_connections_usage_seconds_bucket[2m])) by (le))", "legendFormat": "p95" },
+        { "expr": "histogram_quantile(0.99, sum(rate(hikaricp_connections_usage_seconds_bucket[2m])) by (le))", "legendFormat": "p99" }
+      ],
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Bad vs good scenario p99",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "histogram_quantile(0.99, sum(rate(demo_scenario_duration_seconds_bucket{scenario=~\"bad-http-inside-transaction|good-short-transaction\"}[2m])) by (le, scenario))", "legendFormat": "{{scenario}}" }],
+      "gridPos": { "x": 0, "y": 16, "w": 24, "h": 8 }
+    }
+  ]
+}

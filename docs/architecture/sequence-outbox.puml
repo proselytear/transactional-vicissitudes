@@ -1,0 +1,19 @@
+@startuml
+actor Client
+participant App
+participant Publisher
+database PostgreSQL
+participant WireMock
+
+Client -> App: POST /api/orders/outbox
+App -> PostgreSQL: begin
+App -> PostgreSQL: insert order
+App -> PostgreSQL: insert outbox message
+App -> PostgreSQL: commit
+App --> Client: response
+
+Publisher -> PostgreSQL: poll pending outbox
+Publisher -> WireMock: publish side effect
+WireMock --> Publisher: response
+Publisher -> PostgreSQL: mark published
+@enduml

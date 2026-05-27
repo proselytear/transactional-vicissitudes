@@ -1,0 +1,12 @@
+spring:
+  config:
+    activate:
+      on-profile: local
+
+logging:
+  file:
+    name: build/logs/application-local.log
+
+demo:
+  payment:
+    base-url: ${PAYMENT_BASE_URL:http://localhost:8089}

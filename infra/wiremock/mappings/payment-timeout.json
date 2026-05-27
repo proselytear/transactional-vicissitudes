@@ -1,0 +1,20 @@
+{
+  "priority": 3,
+  "request": {
+    "method": "POST",
+    "urlPath": "/payment/charge",
+    "queryParameters": {
+      "mode": {
+        "equalTo": "timeout"
+      }
+    }
+  },
+  "response": {
+    "status": 504,
+    "fixedDelayMilliseconds": 5000,
+    "jsonBody": {
+      "externalPaymentId": "timeout",
+      "status": "TIMEOUT"
+    }
+  }
+}

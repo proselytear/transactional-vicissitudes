@@ -1,0 +1,23 @@
+{
+  "priority": 10,
+  "request": {
+    "method": "POST",
+    "url": "/payment/charge"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "externalPaymentId": "pay-{{randomValue length=10 type='ALPHANUMERIC'}}",
+      "status": "APPROVED"
+    },
+    "delayDistribution": {
+      "type": "uniform",
+      "lower": 200,
+      "upper": 1500
+    },
+    "transformers": ["response-template"]
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "uid": "hibernate-flush-lazy",
+  "title": "Hibernate Flush and Lazy Loading",
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Hibernate sessions and flushes",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "rate(hibernate_sessions_open_total[1m])", "legendFormat": "sessions opened" },
+        { "expr": "rate(hibernate_flushes_total[1m])", "legendFormat": "flushes" }
+      ],
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 }
+    },
+    {
+      "type": "timeseries",
+      "title": "Hibernate demo endpoint latency",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{uri=~\"/api/hibernate/.*\"}[2m])) by (le, uri))", "legendFormat": "{{uri}}" }],
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 }
+    },
+    {
+      "type": "logs",
+      "title": "Dirty checking logs",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [{ "expr": "{application=\"transactional-vicissitudes-lab\"} |= \"dirty-checking\"" }],
+      "gridPos": { "x": 0, "y": 8, "w": 24, "h": 10 }
+    }
+  ]
+}

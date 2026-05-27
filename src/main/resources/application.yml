@@ -1,0 +1,91 @@
+spring:
+  application:
+    name: transactional-vicissitudes-lab
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/txdemo}
+    username: ${DB_USERNAME:txdemo}
+    password: ${DB_PASSWORD:txdemo}
+    hikari:
+      maximum-pool-size: ${HIKARI_MAX_POOL_SIZE:10}
+      minimum-idle: ${HIKARI_MIN_IDLE:2}
+      connection-timeout: ${HIKARI_CONNECTION_TIMEOUT_MS:1000}
+      pool-name: TxDemoHikariPool
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+        generate_statistics: true
+        jdbc:
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+
+  flyway:
+    enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics,threaddump,loggers
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: always
+
+  metrics:
+    tags:
+      application: transactional-vicissitudes-lab
+
+  tracing:
+    sampling:
+      probability: 1.0
+    export:
+      otlp:
+        enabled: ${OTLP_TRACING_ENABLED:true}
+
+  otlp:
+    metrics:
+      export:
+        enabled: false
+
+  logging:
+    export:
+      otlp:
+        enabled: false
+
+  opentelemetry:
+    resource-attributes:
+      service.name: transactional-vicissitudes-lab
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTLP_TRACING_ENDPOINT:http://localhost:4318/v1/traces}
+          transport: http
+
+logging:
+  structured:
+    format:
+      console: ecs
+      file: ecs
+  file:
+    name: ${LOG_FILE:build/logs/application.log}
+  level:
+    net.proselyte.transactional: INFO
+    org.hibernate.SQL: INFO
+    org.hibernate.orm.jdbc.bind: WARN
+    com.zaxxer.hikari: INFO
+
+demo:
+  payment:
+    base-url: ${PAYMENT_BASE_URL:http://localhost:8089}
+  scenario:
+    default-delay-ms: ${PAYMENT_DELAY_MS:500}
+  outbox:
+    poll-delay: ${OUTBOX_POLL_DELAY_MS:1000}

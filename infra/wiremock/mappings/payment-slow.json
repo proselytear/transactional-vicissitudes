@@ -1,0 +1,23 @@
+{
+  "priority": 2,
+  "request": {
+    "method": "POST",
+    "urlPath": "/payment/charge",
+    "queryParameters": {
+      "mode": {
+        "equalTo": "slow"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "externalPaymentId": "pay-slow",
+      "status": "APPROVED"
+    },
+    "fixedDelayMilliseconds": 1000
+  }
+}

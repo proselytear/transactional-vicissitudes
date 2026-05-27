@@ -1,0 +1,23 @@
+@startuml
+actor Client
+participant App
+participant "Outer Tx" as Outer
+participant "REQUIRES_NEW Tx" as Inner
+participant Hikari
+database PostgreSQL
+participant WireMock
+
+Client -> App: POST /api/orders/requires-new-audit
+App -> Outer: begin
+Outer -> Hikari: get connection A
+Outer -> PostgreSQL: insert order
+Outer -> Inner: writeAuditRequiresNew()
+Inner -> Hikari: get connection B
+Inner -> PostgreSQL: insert audit
+Inner -> Hikari: release connection B
+note right of Hikari: one request can consume A and B
+Outer -> WireMock: delayed payment call
+Outer -> PostgreSQL: update order
+Outer -> Hikari: release connection A
+App --> Client: response
+@enduml

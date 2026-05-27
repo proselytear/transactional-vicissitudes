@@ -1,0 +1,12 @@
+spring:
+  config:
+    activate:
+      on-profile: demo
+
+logging:
+  file:
+    name: /app/logs/application.log
+
+demo:
+  payment:
+    base-url: ${PAYMENT_BASE_URL:http://wiremock:8080}

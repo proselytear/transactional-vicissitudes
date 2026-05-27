@@ -1,0 +1,34 @@
+{
+  "uid": "rollback-rules",
+  "title": "Rollback Rules",
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Rollback events by exception type",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "sum(rate(demo_rollback_events_total[1m])) by (exception_type, rollback)", "legendFormat": "{{exception_type}} rollback={{rollback}}" }],
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 }
+    },
+    {
+      "type": "timeseries",
+      "title": "PostgreSQL commits and rollbacks",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "rate(pg_stat_database_xact_commit{datname=\"txdemo\"}[1m])", "legendFormat": "commits" },
+        { "expr": "rate(pg_stat_database_xact_rollback{datname=\"txdemo\"}[1m])", "legendFormat": "rollbacks" }
+      ],
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 }
+    },
+    {
+      "type": "logs",
+      "title": "Rollback logs",
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [{ "expr": "{application=\"transactional-vicissitudes-lab\"} |= \"rollback\"" }],
+      "gridPos": { "x": 0, "y": 8, "w": 24, "h": 10 }
+    }
+  ]
+}

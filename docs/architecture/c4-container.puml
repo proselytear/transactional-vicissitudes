@@ -1,0 +1,28 @@
+@startuml
+!include <C4/C4_Container>
+
+Person(speaker, "Speaker / JMeter", "Runs live demo and load scenarios")
+System_Boundary(lab, "Transactional Vicissitudes Lab") {
+  Container(app, "Spring Boot App", "Java 25, Spring Boot 4 MVC/JPA", "Transactional demo endpoints and metrics")
+  ContainerDb(pg, "PostgreSQL", "PostgreSQL 16", "Orders, audit, customers, outbox")
+  Container(wiremock, "WireMock payment-service", "WireMock", "Slow external dependency")
+  Container(prometheus, "Prometheus", "Prometheus", "Scrapes app and PostgreSQL exporter")
+  Container(grafana, "Grafana", "Grafana", "Dashboards for metrics, logs, traces")
+  Container(tempo, "Tempo", "Tempo", "OTLP trace storage")
+  Container(loki, "Loki", "Loki", "JSON application logs")
+  Container(pgexporter, "postgres-exporter", "Exporter", "PostgreSQL metrics")
+}
+
+Rel(speaker, app, "HTTP requests")
+Rel(speaker, grafana, "Views dashboards")
+Rel(app, pg, "JDBC via HikariCP")
+Rel(app, wiremock, "HTTP payment call")
+Rel(prometheus, app, "Scrape /actuator/prometheus")
+Rel(prometheus, pgexporter, "Scrape metrics")
+Rel(pgexporter, pg, "Diagnostic SQL")
+Rel(app, tempo, "OTLP traces")
+Rel(app, loki, "JSON logs via promtail")
+Rel(grafana, prometheus, "Metrics")
+Rel(grafana, tempo, "Traces")
+Rel(grafana, loki, "Logs")
+@enduml
