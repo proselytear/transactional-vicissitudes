@@ -12,6 +12,8 @@ import net.proselyte.transactional.domain.Customer;
 
 public interface CustomerRepository extends JpaRepository<Customer, UUID> {
 
+    Optional<Customer> findFirstByOrderByCreatedAtAsc();
+
     @EntityGraph(attributePaths = "profile")
     Optional<Customer> findWithProfileById(UUID id);
 

@@ -37,6 +37,6 @@ public class SelfInvocationController {
     }
 
     private UUID firstCustomerId() {
-        return customerRepository.findAll().stream().findFirst().orElseThrow().getId();
+        return customerRepository.findFirstByOrderByCreatedAtAsc().orElseThrow().getId();
     }
 }

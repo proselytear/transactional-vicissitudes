@@ -72,6 +72,10 @@ public class OutboxMessage {
         this.attempts++;
     }
 
+    public void recordFailedAttempt() {
+        this.attempts++;
+    }
+
     @PrePersist
     void prePersist() {
         this.createdAt = Instant.now();
@@ -95,5 +99,9 @@ public class OutboxMessage {
 
     public OutboxStatus getStatus() {
         return status;
+    }
+
+    public int getAttempts() {
+        return attempts;
     }
 }

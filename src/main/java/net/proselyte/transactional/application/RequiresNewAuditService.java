@@ -28,14 +28,19 @@ public class RequiresNewAuditService {
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void writeAuditRequiresNew(UUID orderId, String eventType) {
-        metrics.requiresNew("started");
         log.atInfo()
             .addKeyValue("scenario", "requires-new")
             .addKeyValue("requiresNewStarted", true)
             .addKeyValue("transactionActive", TransactionLoggingConfig.txActive())
             .addKeyValue("orderId", orderId)
             .log("REQUIRES_NEW audit transaction started");
-        auditEventRepository.save(new AuditEvent("Order", orderId, eventType, "{}"));
-        metrics.requiresNew("success");
+        try {
+            auditEventRepository.save(new AuditEvent("Order", orderId, eventType, "{}"));
+            metrics.requiresNew("success");
+        }
+        catch (RuntimeException ex) {
+            metrics.requiresNew("error");
+            throw ex;
+        }
     }
 }

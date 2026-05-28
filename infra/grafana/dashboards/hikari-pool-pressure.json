@@ -59,6 +59,13 @@
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [{ "expr": "histogram_quantile(0.99, sum(rate(demo_scenario_duration_seconds_bucket{scenario=~\"bad-http-inside-transaction|good-short-transaction\"}[2m])) by (le, scenario))", "legendFormat": "{{scenario}}" }],
       "gridPos": { "x": 0, "y": 16, "w": 24, "h": 8 }
+    },
+    {
+      "type": "timeseries",
+      "title": "REQUIRES_NEW calls",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "sum(rate(demo_requires_new_calls_total[1m])) by (outcome)", "legendFormat": "{{outcome}}" }],
+      "gridPos": { "x": 0, "y": 24, "w": 24, "h": 8 }
     }
   ]
 }

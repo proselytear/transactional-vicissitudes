@@ -1,6 +1,6 @@
 package net.proselyte.transactional.application;
 
-import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -30,8 +30,12 @@ public class SelfInvocationFixedFacade {
             exceptionType = ex.getClass().getSimpleName();
         }
         long after = orderRepository.count();
-        return ScenarioResponse.ok("self-invocation-fixed", TransactionLoggingConfig.txActive(),
-                Map.of("persisted", after > before, "exception", exceptionType, "innerTxActive",
-                        inner.wasLastTransactionActive(), "before", before, "after", after));
+        LinkedHashMap<String, Object> details = new LinkedHashMap<>();
+        details.put("persisted", after > before);
+        details.put("exception", exceptionType == null ? "none" : exceptionType);
+        details.put("innerTxActive", inner.wasLastTransactionActive());
+        details.put("before", before);
+        details.put("after", after);
+        return ScenarioResponse.ok("self-invocation-fixed", TransactionLoggingConfig.txActive(), details);
     }
 }

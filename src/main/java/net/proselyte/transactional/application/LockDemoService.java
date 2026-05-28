@@ -2,6 +2,7 @@ package net.proselyte.transactional.application;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -34,6 +35,9 @@ public class LockDemoService {
 
     @Transactional
     public ScenarioResponse holdLock(UUID orderId, long holdMs) {
+        if (holdMs < 0 || holdMs > 60_000) {
+            throw new IllegalArgumentException("holdMs must be between 0 and 60000");
+        }
         Instant start = Instant.now();
         Order order = orderRepository.findByIdForUpdate(orderId).orElseThrow();
         order.markPaymentPending();
@@ -60,44 +64,40 @@ public class LockDemoService {
 
     public Map<String, Object> postgresDiagnostics() {
         String activitySql = """
-                select coalesce(json_agg(row_to_json(t)), '[]'::json)
-                from (
-                  select pid, state, wait_event_type, wait_event,
-                         extract(epoch from (now() - xact_start)) as xact_age_seconds,
-                         left(query, 240) as query
-                  from pg_stat_activity
-                  where datname = current_database()
-                  order by xact_start nulls last
-                ) t
+                select pid, state, wait_event_type, wait_event,
+                       extract(epoch from (clock_timestamp() - xact_start)) as xact_age_seconds,
+                       left(query, 240) as query
+                from pg_stat_activity
+                where datname = current_database()
+                order by xact_start nulls last
                 """;
         String locksSql = """
-                select coalesce(json_agg(row_to_json(t)), '[]'::json)
-                from (
-                  select blocked.pid as blocked_pid,
-                         blocking.pid as blocking_pid,
-                         left(blocked_activity.query, 240) as blocked_query,
-                         left(blocking_activity.query, 240) as blocking_query
-                  from pg_locks blocked
-                  join pg_locks blocking
-                    on blocking.locktype = blocked.locktype
-                   and blocking.database is not distinct from blocked.database
-                   and blocking.relation is not distinct from blocked.relation
-                   and blocking.page is not distinct from blocked.page
-                   and blocking.tuple is not distinct from blocked.tuple
-                   and blocking.transactionid is not distinct from blocked.transactionid
-                   and blocking.classid is not distinct from blocked.classid
-                   and blocking.objid is not distinct from blocked.objid
-                   and blocking.objsubid is not distinct from blocked.objsubid
-                   and blocking.pid != blocked.pid
-                  join pg_stat_activity blocked_activity on blocked_activity.pid = blocked.pid
-                  join pg_stat_activity blocking_activity on blocking_activity.pid = blocking.pid
-                  where not blocked.granted
-                    and blocking.granted
-                ) t
+                select blocked.pid as blocked_pid,
+                       blocking.pid as blocking_pid,
+                       left(blocked_activity.query, 240) as blocked_query,
+                       left(blocking_activity.query, 240) as blocking_query
+                from pg_locks blocked
+                join pg_locks blocking
+                  on blocking.locktype = blocked.locktype
+                 and blocking.database is not distinct from blocked.database
+                 and blocking.relation is not distinct from blocked.relation
+                 and blocking.page is not distinct from blocked.page
+                 and blocking.tuple is not distinct from blocked.tuple
+                 and blocking.transactionid is not distinct from blocked.transactionid
+                 and blocking.classid is not distinct from blocked.classid
+                 and blocking.objid is not distinct from blocked.objid
+                 and blocking.objsubid is not distinct from blocked.objsubid
+                 and blocking.pid != blocked.pid
+                join pg_stat_activity blocked_activity on blocked_activity.pid = blocked.pid
+                join pg_stat_activity blocking_activity on blocking_activity.pid = blocking.pid
+                where not blocked.granted
+                  and blocking.granted
                 """;
+        List<Map<String, Object>> activity = jdbcTemplate.queryForList(activitySql);
+        List<Map<String, Object>> blockingLocks = jdbcTemplate.queryForList(locksSql);
         return Map.of(
-                "activity", jdbcTemplate.queryForObject(activitySql, String.class),
-                "blockingLocks", jdbcTemplate.queryForObject(locksSql, String.class));
+                "activity", activity,
+                "blockingLocks", blockingLocks);
     }
 
     private static void sleep(long holdMs) {

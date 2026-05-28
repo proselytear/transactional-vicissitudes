@@ -71,8 +71,7 @@ public class OrderFacade {
     private CreateOrderRequest normalize(CreateOrderRequest request) {
         UUID customerId = request.customerId();
         if (customerId == null) {
-            customerId = customerRepository.findAll().stream()
-                .findFirst()
+            customerId = customerRepository.findFirstByOrderByCreatedAtAsc()
                 .map(Customer::getId)
                 .orElseThrow(() -> new IllegalStateException("Seed demo data first"));
         }

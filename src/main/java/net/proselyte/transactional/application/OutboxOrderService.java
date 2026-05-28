@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import net.proselyte.transactional.config.TransactionLoggingConfig;
 import net.proselyte.transactional.domain.Order;
 import net.proselyte.transactional.domain.OutboxMessage;
 import net.proselyte.transactional.dto.CreateOrderRequest;
@@ -42,8 +43,18 @@ public class OutboxOrderService {
                 log.atInfo()
                     .addKeyValue("scenario", "after-commit")
                     .addKeyValue("orderId", order.getId())
+                    .addKeyValue("transactionActive", TransactionLoggingConfig.txActive())
                     .log("afterCommit side effect started");
-                paymentClient.charge("after-commit", order.getOrderNumber(), request.amount());
+                try {
+                    paymentClient.charge("after-commit", order.getOrderNumber(), request.amount());
+                }
+                catch (RuntimeException ex) {
+                    log.atWarn()
+                        .addKeyValue("scenario", "after-commit")
+                        .addKeyValue("orderId", order.getId())
+                        .setCause(ex)
+                        .log("afterCommit side effect failed after the database commit");
+                }
             }
         });
         return CreateOrderResponse.from(order);

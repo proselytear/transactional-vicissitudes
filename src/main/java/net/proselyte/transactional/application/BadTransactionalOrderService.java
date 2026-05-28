@@ -47,6 +47,7 @@ public class BadTransactionalOrderService {
         Timer.Sample sample = metrics.start();
         metrics.enterTransaction();
         String scenario = "bad-http-inside-transaction";
+        String outcome = "success";
         try {
             Order order = orderRepository.save(Order.newOrder(request.customerId(), request.amount()));
             auditEventRepository.save(new AuditEvent("Order", order.getId(), "ORDER_CREATED", "{}"));
@@ -63,8 +64,12 @@ public class BadTransactionalOrderService {
                     payment.status(), "{}", "{\"status\":\"%s\"}".formatted(payment.status())));
             return CreateOrderResponse.from(order);
         }
+        catch (RuntimeException ex) {
+            outcome = "error";
+            throw ex;
+        }
         finally {
-            metrics.recordTransaction(sample, scenario, "success");
+            metrics.recordTransaction(sample, scenario, outcome);
             metrics.exitTransaction();
         }
     }
@@ -75,6 +80,7 @@ public class BadTransactionalOrderService {
         Timer.Sample sample = metrics.start();
         metrics.enterTransaction();
         String scenario = "requires-new-audit";
+        String outcome = "success";
         try {
             Order order = orderRepository.save(Order.newOrder(request.customerId(), request.amount()));
             log.atInfo()
@@ -87,10 +93,16 @@ public class BadTransactionalOrderService {
             // DEMO ONLY: makes REQUIRES_NEW pool pressure visible under load.
             PaymentResponse payment = paymentClient.charge(scenario, order.getOrderNumber(), request.amount());
             order.markPaid(payment.externalPaymentId());
+            paymentAttemptRepository.save(new PaymentAttempt(order.getId(), payment.externalPaymentId(),
+                    payment.status(), "{}", "{\"status\":\"%s\"}".formatted(payment.status())));
             return CreateOrderResponse.from(order);
         }
+        catch (RuntimeException ex) {
+            outcome = "error";
+            throw ex;
+        }
         finally {
-            metrics.recordTransaction(sample, scenario, "success");
+            metrics.recordTransaction(sample, scenario, outcome);
             metrics.exitTransaction();
         }
     }

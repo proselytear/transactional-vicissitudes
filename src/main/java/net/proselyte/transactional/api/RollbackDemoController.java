@@ -70,7 +70,7 @@ public class RollbackDemoController {
     }
 
     private UUID firstCustomerId() {
-        return customerRepository.findAll().stream().findFirst().orElseThrow().getId();
+        return customerRepository.findFirstByOrderByCreatedAtAsc().orElseThrow().getId();
     }
 
     @FunctionalInterface

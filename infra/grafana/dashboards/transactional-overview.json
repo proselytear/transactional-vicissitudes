@@ -79,8 +79,8 @@
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         { "expr": "jvm_threads_live_threads", "legendFormat": "jvm live" },
-        { "expr": "tomcat_threads_busy_threads", "legendFormat": "tomcat busy" },
-        { "expr": "tomcat_threads_config_max_threads", "legendFormat": "tomcat max" }
+        { "expr": "tomcat_threads_busy_threads or vector(0)", "legendFormat": "tomcat busy" },
+        { "expr": "tomcat_threads_config_max_threads or vector(0)", "legendFormat": "tomcat max" }
       ],
       "gridPos": { "x": 8, "y": 24, "w": 8, "h": 8 }
     },

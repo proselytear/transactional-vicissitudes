@@ -16,7 +16,7 @@ import net.proselyte.transactional.repository.CustomerRepository;
 
 @SpringBootTest(properties = {
         "spring.task.scheduling.enabled=false",
-        "demo.outbox.enabled=false",
+        "demo.outbox.enabled=true",
         "management.tracing.export.otlp.enabled=false",
         "management.otlp.metrics.export.enabled=false",
         "management.logging.export.otlp.enabled=false",

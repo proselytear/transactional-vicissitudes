@@ -93,6 +93,6 @@ public class DemoController {
 
     @GetMapping("/first-customer-id")
     Map<String, UUID> firstCustomerId() {
-        return Map.of("customerId", customerRepository.findAll().stream().findFirst().orElseThrow().getId());
+        return Map.of("customerId", customerRepository.findFirstByOrderByCreatedAtAsc().orElseThrow().getId());
     }
 }

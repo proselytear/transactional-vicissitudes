@@ -21,11 +21,21 @@
       "gridPos": { "x": 0, "y": 10, "w": 24, "h": 10 }
     },
     {
+      "type": "timeseries",
+      "title": "Outbox backlog and publish attempts",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "expr": "demo_outbox_messages_pending", "legendFormat": "pending" },
+        { "expr": "sum(rate(demo_outbox_publish_attempts_total[1m])) by (outcome)", "legendFormat": "publish {{outcome}}" }
+      ],
+      "gridPos": { "x": 0, "y": 20, "w": 24, "h": 8 }
+    },
+    {
       "type": "logs",
       "title": "Bad scenario logs",
       "datasource": { "type": "loki", "uid": "loki" },
       "targets": [{ "expr": "{application=\"transactional-vicissitudes-lab\"} |= \"bad-http-inside-transaction\"" }],
-      "gridPos": { "x": 0, "y": 20, "w": 24, "h": 8 }
+      "gridPos": { "x": 0, "y": 28, "w": 24, "h": 8 }
     }
   ]
 }

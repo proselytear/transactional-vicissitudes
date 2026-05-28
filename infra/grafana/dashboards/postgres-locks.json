@@ -11,7 +11,7 @@
       "title": "Active and idle-in-transaction sessions",
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
-        { "expr": "pg_stat_activity_count{state=\"active\"}", "legendFormat": "active" },
+        { "expr": "pg_stat_activity_count{datname=\"txdemo\",state=\"active\"}", "legendFormat": "active" },
         { "expr": "pg_idle_in_transaction_sessions_sessions", "legendFormat": "idle in transaction" }
       ],
       "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 }

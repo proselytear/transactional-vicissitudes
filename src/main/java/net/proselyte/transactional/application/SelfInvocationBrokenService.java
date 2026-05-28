@@ -1,7 +1,7 @@
 package net.proselyte.transactional.application;
 
 import java.math.BigDecimal;
-import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -37,8 +37,12 @@ public class SelfInvocationBrokenService {
         }
         long after = orderRepository.count();
         boolean persisted = after > before;
-        return ScenarioResponse.ok("self-invocation-broken", txActiveBeforeCall,
-                Map.of("persisted", persisted, "exception", exceptionType, "before", before, "after", after));
+        LinkedHashMap<String, Object> details = new LinkedHashMap<>();
+        details.put("persisted", persisted);
+        details.put("exception", exceptionType == null ? "none" : exceptionType);
+        details.put("before", before);
+        details.put("after", after);
+        return ScenarioResponse.ok("self-invocation-broken", txActiveBeforeCall, details);
     }
 
     @Transactional

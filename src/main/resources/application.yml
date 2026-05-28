@@ -28,6 +28,11 @@ spring:
   flyway:
     enabled: true
 
+server:
+  tomcat:
+    mbeanregistry:
+      enabled: true
+
 management:
   endpoints:
     web:
@@ -42,6 +47,14 @@ management:
   metrics:
     tags:
       application: transactional-vicissitudes-lab
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+        demo.scenario.duration: true
+        demo.transaction.duration: true
+        demo.external.payment.duration: true
+        hikaricp.connections.acquire: true
+        hikaricp.connections.usage: true
 
   tracing:
     sampling:

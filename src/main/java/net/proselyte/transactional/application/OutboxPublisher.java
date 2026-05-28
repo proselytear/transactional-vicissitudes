@@ -9,7 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import net.proselyte.transactional.domain.OutboxMessage;
 import net.proselyte.transactional.domain.OutboxStatus;
@@ -27,19 +27,20 @@ public class OutboxPublisher {
     private final PaymentClient paymentClient;
     private final ObservationRegistry observationRegistry;
     private final TransactionMetrics metrics;
+    private final TransactionTemplate transactionTemplate;
 
     public OutboxPublisher(OutboxMessageRepository outboxMessageRepository, PaymentClient paymentClient,
-            ObservationRegistry observationRegistry, TransactionMetrics metrics) {
+            ObservationRegistry observationRegistry, TransactionMetrics metrics, TransactionTemplate transactionTemplate) {
         this.outboxMessageRepository = outboxMessageRepository;
         this.paymentClient = paymentClient;
         this.observationRegistry = observationRegistry;
         this.metrics = metrics;
+        this.transactionTemplate = transactionTemplate;
     }
 
     @Scheduled(fixedDelayString = "${demo.outbox.poll-delay:1000}")
-    @Transactional
     public void publishOutbox() {
-        long pending = outboxMessageRepository.countByStatus(OutboxStatus.PENDING);
+        long pending = countPending();
         metrics.setOutboxPending(pending);
         if (pending == 0) {
             return;
@@ -47,15 +48,16 @@ public class OutboxPublisher {
         Observation.createNotStarted("demo.outbox.publish", observationRegistry)
             .lowCardinalityKeyValue("scenario", "outbox")
             .observe(() -> publishPending());
+        metrics.setOutboxPending(countPending());
     }
 
     private void publishPending() {
-        List<OutboxMessage> messages = outboxMessageRepository.findTop20ByStatusOrderByCreatedAtAsc(OutboxStatus.PENDING);
+        List<OutboxMessage> messages = loadPendingBatch();
         for (OutboxMessage message : messages) {
             try {
                 paymentClient.charge("outbox-publisher", "outbox-" + message.getAggregateId(),
                         java.math.BigDecimal.ONE);
-                message.markPublished();
+                markPublished(message);
                 metrics.outboxPublishAttempt("success");
                 log.atInfo()
                     .addKeyValue("scenario", "outbox")
@@ -63,14 +65,35 @@ public class OutboxPublisher {
                     .log("Published outbox message");
             }
             catch (RuntimeException ex) {
-                message.markFailed();
+                recordFailedAttempt(message);
                 metrics.outboxPublishAttempt("error");
                 log.atWarn()
                     .addKeyValue("scenario", "outbox")
                     .addKeyValue("outboxMessageId", message.getId())
+                    .addKeyValue("retryable", true)
                     .setCause(ex)
-                    .log("Outbox publish failed");
+                    .log("Outbox publish failed; message remains pending for retry");
             }
         }
+    }
+
+    private long countPending() {
+        Long pending = transactionTemplate.execute(status -> outboxMessageRepository.countByStatus(OutboxStatus.PENDING));
+        return pending == null ? 0 : pending;
+    }
+
+    private List<OutboxMessage> loadPendingBatch() {
+        return transactionTemplate.execute(status ->
+                outboxMessageRepository.findTop20ByStatusOrderByCreatedAtAsc(OutboxStatus.PENDING));
+    }
+
+    private void markPublished(OutboxMessage message) {
+        transactionTemplate.executeWithoutResult(status -> outboxMessageRepository.findById(message.getId())
+            .ifPresent(OutboxMessage::markPublished));
+    }
+
+    private void recordFailedAttempt(OutboxMessage message) {
+        transactionTemplate.executeWithoutResult(status -> outboxMessageRepository.findById(message.getId())
+            .ifPresent(OutboxMessage::recordFailedAttempt));
     }
 }
